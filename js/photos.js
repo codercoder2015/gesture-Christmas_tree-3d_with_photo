@@ -21,19 +21,21 @@ const textureLoader = new THREE.TextureLoader();
 
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
+// 相框用金属材质没问题，但不能太「镜面」：roughness 0.1 时点光源会在框上打出一小块
+// 极亮的高光，Bloom 会把它放大成一团白，看起来像照片爆了。0.4 左右的高光更散、更像金属。
 const FRAME_MAT = registerThemed(
     new THREE.MeshStandardMaterial({
         color: CONFIG.colors.champagneGold,
-        metalness: 1.0,
-        roughness: 0.1,
+        metalness: 0.72,
+        roughness: 0.4,
     }),
     'primary'
 );
 const PET_FRAME_MAT = registerThemed(
     new THREE.MeshStandardMaterial({
         color: CONFIG.colors.champagneGold,
-        metalness: 0.9,
-        roughness: 0.25,
+        metalness: 0.68,
+        roughness: 0.46,
     }),
     'accent'
 );
@@ -135,7 +137,14 @@ export function addPhotoToScene(texture, kind = 'couple', label = '', image = nu
 
     const photo = new THREE.Mesh(
         new THREE.PlaneGeometry(width, height),
-        new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({
+            map: texture,
+            side: THREE.DoubleSide,
+            // 照片不参与「发光」：默认满亮度时，照片里的高光会被 Bloom 抓去，
+            // 在相框外面糊出一大团光晕。压到 0.6（低于 Bloom 的 0.65 阈值）后
+            // 高光不再被当成灯，相框边上的光晕也就没了。
+            color: 0x9a9a9a,
+        })
     );
     photo.position.z = 0.04;
 
@@ -285,6 +294,52 @@ export function randomPhotoImage() {
     const pool = own.length ? own : loadedImages;
     if (!pool.length) return null;
     return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* ============================================================
+ * 编辑页用：整组替换 / 单张补充
+ * 编辑页自己管理照片列表（含删除、分类），改动后一次性把完整列表发过来，
+ * 这里直接重建一遍 —— 9 张上限，重建成本可以忽略，逻辑也简单。
+ * ============================================================ */
+
+/** 释放一张照片：贴图与平面材质是独立的，金色边框是共享材质不能 dispose。 */
+function disposePhotoParticle(p) {
+    photoMeshGroup.remove(p.mesh);
+    p.mesh.children?.forEach((child) => {
+        if (child.material === FRAME_MAT || child.material === PET_FRAME_MAT) return;
+        child.material?.map?.dispose();
+        child.material?.dispose();
+    });
+}
+
+/** 清空所有照片（含内置示例图），并重置惊喜弹窗的取图池。 */
+export function clearAllPhotos() {
+    const keep = [];
+    particleSystem.forEach((p) => {
+        if (p.type === 'PHOTO') disposePhotoParticle(p);
+        else keep.push(p);
+    });
+    particleSystem.length = 0;
+    keep.forEach((p) => particleSystem.push(p));
+    loadedImages.length = 0;
+}
+
+/** 按给定 URL 加一张（data URL 也可以）。 */
+export function addPhotoFromUrl(url, kind = 'couple') {
+    return loadPhoto(url, kind === 'pet' ? 'pet' : 'couple');
+}
+
+/**
+ * 整组替换。
+ * @param {{url:string, kind?:'couple'|'pet'}[]} list
+ * @returns {Promise<number>} 最终上树张数
+ */
+export async function replacePhotos(list = []) {
+    clearAllPhotos();
+    const items = list.filter((it) => it && it.url).slice(0, CONFIG.photos.maxCount);
+    await Promise.all(items.map((it) => addPhotoFromUrl(it.url, it.kind)));
+    updatePhotoLayout();
+    return photoCount();
 }
 
 export { photoMeshGroup };

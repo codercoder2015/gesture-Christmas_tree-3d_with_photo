@@ -37,9 +37,10 @@ export function initUI() {
 
     window.addEventListener('keydown', onKeyDown);
 
-    // 纯净出图模式与演示模式都不弹引导，免得挡住画面
+    // 纯净出图模式、编辑页预览、演示模式都不弹引导，免得挡住画面
     const clean = document.body.classList.contains('clean');
-    if (!isDemoMode() && !clean && !hasSeenOnboarding()) toggleOnboarding(true);
+    const preview = document.body.classList.contains('edit-preview');
+    if (!isDemoMode() && !clean && !preview && !hasSeenOnboarding()) toggleOnboarding(true);
 }
 
 /* ---------- 模板栏 ---------- */

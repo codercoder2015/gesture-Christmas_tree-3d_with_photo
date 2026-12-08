@@ -4,14 +4,59 @@
  * 画布之外还要补上标题、两人姓名和告白 —— 这些是 DOM 文字，WebGL 画不出来，
  * 所以导出时用 2D canvas 重新画一遍，保证成品图和屏幕上看到的一致。
  */
-import { composer, renderer } from './scene.js';
+import * as THREE from 'three';
+import { composer, renderer, camera, scene } from './scene.js';
 import { contentSnapshot } from './content.js';
 
 /**
- * @returns {Promise<boolean>} 是否成功触发保存
+ * 渲染一帧并叠上文字，返回一张 2D canvas。
+ *
+ * targetWidth 大于当前渲染宽度时，会临时把渲染器放大做一次超采样 ——
+ * 编辑页导出成品图要走这条路，否则只能拿到预览窗口那么大的一张图。
+ * 采样完立刻还原尺寸，用户看不到闪动。
  */
-export async function saveImage() {
+export function renderExportCanvas(targetWidth = 0, targetHeight = 0) {
     const gl = renderer.domElement;
+    const size = new THREE.Vector2();
+    renderer.getSize(size);
+    const prevRatio = renderer.getPixelRatio();
+
+    let restore = null;
+
+    if (targetWidth && size.x < targetWidth) {
+        const w = Math.round(targetWidth);
+        // 给了 targetHeight 就按固定比例出图（16:9 更好发朋友圈），
+        // 否则沿用预览窗口的比例 —— 那样「所见即所得」，但可能是奇怪的长宽比
+        const h = targetHeight
+            ? Math.round(targetHeight)
+            : Math.max(1, Math.round((targetWidth * size.y) / size.x));
+
+        renderer.setPixelRatio(1);
+        if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(1);
+        renderer.setSize(w, h, false);
+        composer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+
+        restore = () => {
+            renderer.setPixelRatio(prevRatio);
+            if (typeof composer.setPixelRatio === 'function') composer.setPixelRatio(prevRatio);
+            renderer.setSize(size.x, size.y, false);
+            composer.setSize(size.x, size.y);
+            camera.aspect = size.x / size.y;
+            camera.updateProjectionMatrix();
+        };
+    }
+
+    // 烟花刚炸开时那一下的爆点闪光是一整片白，静态图里会糊成一团。
+    // 出图时临时藏掉闪光精灵，只留散开的粒子花瓣 —— 单帧画面就干净了。
+    const flashes = [];
+    scene.traverse((o) => {
+        if (o.isSprite && o.visible) {
+            flashes.push(o);
+            o.visible = false;
+        }
+    });
 
     // WebGL 默认会在合成后清空绘制缓冲，必须在同一个任务里先重绘再取像素
     composer.render();
@@ -23,6 +68,26 @@ export async function saveImage() {
 
     ctx.drawImage(gl, 0, 0);
     drawOverlay(ctx, canvas.width, canvas.height);
+
+    flashes.forEach((o) => (o.visible = true));
+    restore?.();
+    return canvas;
+}
+
+/** 给编辑页用：直接拿到 dataURL（父窗口负责下载，iframe 里点下载容易被浏览器拦）。 */
+export function exportImageDataUrl(targetWidth = 1600, type = 'image/png', targetHeight = 0) {
+    const canvas = renderExportCanvas(targetWidth, targetHeight);
+    const url = canvas.toDataURL(type, 0.92);
+    canvas.width = 0;
+    canvas.height = 0;
+    return url;
+}
+
+/**
+ * @returns {Promise<boolean>} 是否成功触发保存
+ */
+export async function saveImage() {
+    const canvas = renderExportCanvas(0);
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) return false;

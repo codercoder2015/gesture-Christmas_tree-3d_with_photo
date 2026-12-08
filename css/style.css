@@ -555,6 +555,27 @@ body.clean #webcam-wrapper {
 body.clean .copy-block { bottom: 62px; }
 body.clean #countdown[data-pos='bottom-center'] { bottom: 168px; }
 
+.tpl-gallery + .tpl-gallery { margin-top: 6px; }
+
+/* ============ 成品模式（导出的礼物页 / 编辑页预览） ============
+ * 只留「惊喜 / 音乐 / 保存」三个按钮，模板栏、上传、手势说明、摄像头全部收起，
+ * 让收礼的人一打开就是一整棵树，不用先研究界面。
+ * ============================================================ */
+body.gift #template-bar,
+body.gift .group-upload,
+body.gift #help-btn,
+body.gift .hint-text,
+body.gift #webcam-wrapper {
+    display: none;
+}
+
+body.gift .controls-wrapper { top: 24px; right: 24px; gap: 8px; }
+body.gift .upload-btn { min-width: 96px; padding: 9px 16px; }
+body.gift .copy-block { bottom: 88px; }
+body.gift #countdown[data-pos='left'] { left: 44px; }
+body.gift #countdown[data-pos='bottom-left'] { left: 44px; }
+body.gift #countdown[data-pos='bottom-center'] { bottom: 186px; }
+
 /* ============ 小屏适配 ============ */
 @media (max-width: 900px) {
     #template-bar {

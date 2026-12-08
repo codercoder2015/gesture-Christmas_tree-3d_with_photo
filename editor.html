@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>定制编辑器 · 圣诞许愿树</title>
+    <meta name="description" content="左侧选模板、传照片、填姓名与告白、选音乐，右侧实时预览，一键导出成品。">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+<div class="ed">
+
+    <aside class="panel">
+        <div class="brand">
+            <span class="brand-mark">✦</span>
+            <div class="brand-text">
+                <b>圣诞许愿树</b>
+                <small>定制编辑器</small>
+            </div>
+        </div>
+
+        <div class="panel-body">
+
+            <!-- 1 模板 -->
+            <section class="sec">
+                <h2><span class="no">1</span>选模板<em id="tpl-name">经典鎏金</em></h2>
+                <div class="tpl-strip" id="tpl-grid"></div>
+                <p class="tip tip-desc" id="tpl-desc">香槟金 × 午夜蓝，最耐看的圣诞经典</p>
+            </section>
+
+            <!-- 2 配色 -->
+            <section class="sec">
+                <h2><span class="no">2</span>配色<em id="theme-name">跟随模板</em></h2>
+                <div class="theme-row" id="theme-row"></div>
+            </section>
+
+            <!-- 3 照片 -->
+            <section class="sec">
+                <h2><span class="no">3</span>照片<em id="photo-count">0 / 9</em></h2>
+                <div class="upload-row">
+                    <label class="btn-file">
+                        ＋ 情侣合照
+                        <input type="file" id="couple-input" accept="image/*" multiple>
+                    </label>
+                    <label class="btn-file">
+                        ＋ 宠物照片
+                        <input type="file" id="pet-input" accept="image/*" multiple>
+                    </label>
+                </div>
+                <div class="thumbs" id="thumbs"></div>
+                <p class="tip">情侣 6 张 / 宠物 3 张，合计 9 张 · 自动压到长边 1000px</p>
+            </section>
+
+            <!-- 4 文案 -->
+            <section class="sec">
+                <h2><span class="no">4</span>写文案</h2>
+                <label class="field">
+                    <span>标题</span>
+                    <input id="f-title" type="text" maxlength="16" placeholder="圣诞许愿树">
+                </label>
+                <div class="field-row">
+                    <label class="field">
+                        <span>姓名 A</span>
+                        <input id="f-name1" type="text" maxlength="8" placeholder="阿澈">
+                    </label>
+                    <label class="field">
+                        <span>姓名 B</span>
+                        <input id="f-name2" type="text" maxlength="8" placeholder="小鱼">
+                    </label>
+                    <label class="field">
+                        <span>分隔符</span>
+                        <input id="f-sep" type="text" maxlength="3" placeholder="&amp;">
+                    </label>
+                </div>
+                <label class="field">
+                    <span>告白文案</span>
+                    <textarea id="f-confession" rows="2" maxlength="42" placeholder="愿每个冬天，都有人替你捂手。"></textarea>
+                </label>
+                <div class="switch-row">
+                    <label class="switch">
+                        <input type="checkbox" id="f-countdown" checked>
+                        <i></i>
+                        <span>显示圣诞倒计时</span>
+                    </label>
+                    <span class="tip-inline">位置由模板决定</span>
+                </div>
+            </section>
+
+            <!-- 5 音乐 -->
+            <section class="sec">
+                <h2><span class="no">5</span>选音乐<em id="music-name">轻柔铃音</em></h2>
+                <div class="music-row" id="music-row"></div>
+                <div class="vol-row">
+                    <span>音量</span>
+                    <input type="range" id="f-volume" min="0" max="100" value="32">
+                    <b id="vol-num">32</b>
+                    <button class="btn-ghost btn-ghost--inline" id="preview-music" type="button">试听</button>
+                </div>
+            </section>
+
+        </div>
+
+        <div class="panel-foot">
+            <button class="btn-gold" id="export-zip" type="button">一键导出成品</button>
+            <button class="btn-line" id="export-png" type="button">导出图片</button>
+            <p class="status" id="status">改动实时同步到右侧；成品包解压后用本地服务器打开即可</p>
+            <button class="link" id="reset" type="button">清空重来</button>
+        </div>
+    </aside>
+
+    <main class="stage">
+        <div class="stage-bar">
+            <div class="stage-title">
+                实时预览
+                <span id="stage-tpl">01 经典鎏金</span>
+            </div>
+            <div class="stage-actions">
+                <div class="seg" id="device-seg">
+                    <button type="button" data-device="desktop" class="is-active">桌面</button>
+                    <button type="button" data-device="mobile">手机</button>
+                </div>
+                <button class="btn-mini" id="reload" type="button">重载</button>
+            </div>
+        </div>
+
+        <div class="stage-frame" id="stage-frame">
+            <iframe id="preview" title="成品预览"></iframe>
+            <div class="stage-loading" id="stage-loading">
+                <div class="spinner"></div>
+                <p>正在点亮预览…</p>
+            </div>
+        </div>
+
+        <p class="stage-note">预览里看到的就是成品：导出后打开一模一样，只是没有这层编辑栏。</p>
+    </main>
+</div>
+
+<script type="module" src="js/editor.js"></script>
+</body>
+</html>

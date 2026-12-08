@@ -92,37 +92,39 @@ function updateHearts(dt) {
 
 /* ============================================================
  * 星球
+ * 位置每帧直接算，不用 pivot 旋转 —— 因为 pivot 绕树转的时候，
+ * 总会经过镜头和树之间，那一瞬间就变成糊在树上的一坨大光斑。
+ * 这里把深度一律压到树的后面（z 恒小于 0），横向照常摆动，
+ * 于是星球就是在树背后绕圈：转到树后会自然被挡住，转到侧面才完整露出来。
  * ============================================================ */
 let planetRoot = null;
-const planetPivots = [];
+const planets = [];
 
 function makePlanet(index, cfg) {
     const isEven = index % 2 === 0;
     const size = cfg.size * (0.55 + Math.random() * 0.7);
-    const radius = cfg.radius * (0.75 + index * 0.16);
-
-    const pivot = new THREE.Group();
-    pivot.rotation.z = THREE.MathUtils.randFloatSpread(0.6);
-    pivot.rotation.x = THREE.MathUtils.randFloatSpread(0.35);
-    pivot.rotation.y = Math.random() * Math.PI * 2;
+    // 半径要足够大：走到树侧面时得完全露出来，否则一直在树后面透光
+    const radius = cfg.radius * (0.92 + index * 0.13);
 
     const mat = registerThemed(
         new THREE.MeshStandardMaterial({
             color: 0xffd966, emissive: 0xffd966, emissiveIntensity: 0.55,
             metalness: 0.5, roughness: 0.35,
+            transparent: true, opacity: 1,
         }),
         isEven ? 'planetA' : 'planetB',
         isEven ? 'planetA' : 'planetB'
     );
 
+    const unit = new THREE.Group();
     const body = new THREE.Mesh(new THREE.SphereGeometry(size, 24, 18), mat);
-    body.position.x = radius;
-    body.position.y = THREE.MathUtils.randFloatSpread(10);
-    pivot.add(body);
+    unit.add(body);
+
+    let ringMat = null;
 
     // 每两个行星里挑一个加光环，看起来更像土星
     if (index % 2 === 0) {
-        const ringMat = registerThemed(
+        ringMat = registerThemed(
             new THREE.MeshBasicMaterial({
                 color: 0xd8b25a, transparent: true, opacity: 0.5, side: THREE.DoubleSide,
             }),
@@ -130,14 +132,22 @@ function makePlanet(index, cfg) {
         );
         const ring = new THREE.Mesh(new THREE.TorusGeometry(size * 1.9, size * 0.11, 8, 48), ringMat);
         ring.rotation.x = Math.PI / 2.35;
-        ring.position.x = radius;
-        ring.position.y = body.position.y;
-        pivot.add(ring);
+        unit.add(ring);
     }
 
-    pivot.userData.angularSpeed = cfg.speed * (0.6 + Math.random() * 0.9) * (Math.random() > 0.5 ? 1 : -1);
-    planetRoot.add(pivot);
-    planetPivots.push(pivot);
+    unit.userData = {
+        radius,
+        speed: cfg.speed * (0.6 + Math.random() * 0.9) * (Math.random() > 0.5 ? 1 : -1),
+        phase: Math.random() * Math.PI * 2,
+        // 高低错开一点，避免四颗排成一条横线
+        baseY: 4 + index * 2.2 + THREE.MathUtils.randFloatSpread(2),
+        spin: 0.12 + Math.random() * 0.12,
+        mats: [mat, ringMat].filter(Boolean),
+        ringMat,
+    };
+
+    planetRoot.add(unit);
+    planets.push(unit);
 }
 
 function createPlanets() {
@@ -148,10 +158,31 @@ function createPlanets() {
     for (let i = 0; i < cfg.count; i++) makePlanet(i, cfg);
 }
 
-function updatePlanets(dt) {
+function updatePlanets(dt, elapsed) {
     if (!planetRoot?.visible) return;
-    planetPivots.forEach((p) => {
-        p.rotation.y += p.userData.angularSpeed * dt;
+
+    planets.forEach((unit) => {
+        const d = unit.userData;
+        const a = elapsed * d.speed + d.phase;
+        const R = d.radius;
+
+        const x = Math.cos(a) * R;
+
+        unit.position.set(
+            x,
+            d.baseY + Math.sin(a * 1.3 + d.phase) * R * 0.16,
+            // -0.45R ~ -R：永远在树的后面，绝不跑到镜头前面遮住树
+            -R * 0.45 - Math.abs(Math.sin(a)) * R * 0.55
+        );
+        unit.children[0].rotation.y += d.spin * dt;
+
+        // 树是粒子堆出来的，有缝隙：星球贴着树后经过时，会从缝里透出来变成一坨光。
+        // 所以越靠近树身越淡，看起来就像「绕到树后面消失了」。
+        const fade = THREE.MathUtils.clamp((Math.abs(x) - 9.5) / 3.5, 0, 1);
+        unit.visible = fade > 0.02;
+        d.mats.forEach((m) => {
+            m.opacity = m === d.ringMat ? 0.5 * fade : fade;
+        });
     });
 }
 
@@ -247,7 +278,8 @@ export function launchFirework(x, y, z) {
     burst.active = true;
     burst.life = burst.maxLife = cfg.life;
     burst.origin.set(
-        x ?? THREE.MathUtils.randFloatSpread(28),
+        // 只往树的左右两侧放：正中间开花会正好叠在树顶和星星上，糊成一团
+        x ?? (Math.random() < 0.5 ? -1 : 1) * THREE.MathUtils.randFloat(9, 24),
         y ?? THREE.MathUtils.randFloat(cfg.altitude[0], cfg.altitude[1]),
         z ?? THREE.MathUtils.randFloatSpread(14)
     );
@@ -272,9 +304,10 @@ export function launchFirework(x, y, z) {
 
         // 关键：新烟花必须把粒子摆回爆点，否则它们会从缓冲区初始值（9999）处飞出去
         const idx = (burst.offset + i) * 3;
-        posAttr.array[idx] = burst.origin.x;
-        posAttr.array[idx + 1] = burst.origin.y;
-        posAttr.array[idx + 2] = burst.origin.z;
+        // 不要全都精确落在爆点：加色混合下 200 个完全重叠的精灵会烧成一团白光
+        posAttr.array[idx] = burst.origin.x + burst.speeds[i * 3] * 0.035;
+        posAttr.array[idx + 1] = burst.origin.y + burst.speeds[i * 3 + 1] * 0.035;
+        posAttr.array[idx + 2] = burst.origin.z + burst.speeds[i * 3 + 2] * 0.035;
         colAttr.array[idx] = burst.color.r;
         colAttr.array[idx + 1] = burst.color.g;
         colAttr.array[idx + 2] = burst.color.b;
@@ -305,8 +338,8 @@ function updateFireworks(dt) {
         if (b.flash.visible) {
             const ft = 1 - b.life / b.maxLife;
             const k = Math.min(ft / FLASH_LIFE, 1);
-            b.flash.scale.setScalar(2.5 + k * 9);
-            b.flash.material.opacity = 0.9 * Math.pow(1 - k, 1.4);
+            b.flash.scale.setScalar(2 + k * 6);
+            b.flash.material.opacity = 0.78 * Math.pow(1 - k, 1.5);
             if (ft >= FLASH_LIFE) b.flash.visible = false;
         }
 
@@ -328,8 +361,12 @@ function updateFireworks(dt) {
             pos[idx + 1] += b.speeds[i * 3 + 1] * dt;
             pos[idx + 2] += b.speeds[i * 3 + 2] * dt;
 
-            // 加色混合下，把颜色乘向 0 就是自然淡出；开 0.8 次方让它亮得久一点
-            const fade = Math.pow(k, 0.8) * 1.35;
+            // 加色混合下，把颜色乘向 0 就是自然淡出；开 0.8 次方让它亮得久一点。
+            // 开花瞬间 200 颗粒子还挤在一个点上，加色叠加会直接烧成一团白光，
+            // 所以前 0.16s 做个亮度渐入，顺便把粒子推离原点一点点。
+            const age = 1 - k;
+            const grow = Math.min(1, age / 0.16);
+            const fade = Math.pow(k, 0.8) * 1.35 * grow;
             col[idx] = b.color.r * fade;
             col[idx + 1] = b.color.g * fade;
             col[idx + 2] = b.color.b * fade;
@@ -385,6 +422,6 @@ export function debugFireworks() {
 
 export function updateEffects(dt) {
     updateHearts(dt);
-    updatePlanets(dt);
+    updatePlanets(dt, clock.elapsedTime);
     updateFireworks(dt);
 }

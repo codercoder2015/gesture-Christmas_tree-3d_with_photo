@@ -223,6 +223,52 @@ export const CONFIG = {
         scale: [0, 2, 4, 7, 9, 12, 14, 16],
         root: 261.63,         // C4
         padChords: [[0, 4, 7], [-3, 2, 5], [-5, 0, 4], [-1, 4, 7]],
+
+        // 编辑页默认选中的曲目；成品导出后也按这个播
+        preset: 'bell',
+
+        /**
+         * 曲目表。全部是公版旋律（铃儿响叮当 1857 / 欢乐颂 1824 / 平安夜 1818）
+         * 或者程序即时生成，没有任何录音素材，所以可以直接商用。
+         * 加一首新曲子：复制一个条目，改 tempo 与 melody 即可。
+         * melody 里的数字是「相对 root 的半音数」，null 表示空拍（休止）。
+         */
+        presets: {
+            bell: {
+                label: '轻柔铃音',
+                tempo: 78,
+                melody: [0, 4, 7, 9, 12, 9, 7, 4, 0, 4, 7, 11, 12, 11, 7, 4],
+            },
+            jingle: {
+                label: '铃儿响叮当',
+                tempo: 112,
+                melody: [
+                    4, 4, 4, null, 4, 4, 4, null,
+                    4, 7, 0, 2, 4, null, null, null,
+                    5, 5, 5, 5, 5, 4, 4, 4,
+                    4, 2, 2, 4, 2, null, 7, null,
+                ],
+            },
+            joy: {
+                label: '欢乐颂',
+                tempo: 96,
+                melody: [
+                    4, 4, 5, 7, 7, 5, 4, 2,
+                    0, 0, 2, 4, 4, 2, 2, null,
+                    4, 4, 5, 7, 7, 5, 4, 2,
+                    0, 0, 2, 4, 2, null, 0, null,
+                ],
+            },
+            night: {
+                label: '平安夜',
+                tempo: 62,
+                melody: [
+                    7, 9, 7, 4, null, null,
+                    7, 9, 7, 4, null, null,
+                    14, 14, 11, null, 9, 9, 7, null,
+                ],
+            },
+        },
     },
 
     /* ---------- 特效 ---------- */
@@ -249,12 +295,21 @@ export const CONFIG = {
             gravity: 5,
             life: 1.3,
             size: 1.05,
-            altitude: [9, 17],   // 树顶两侧的高度，不挡标题
+            // 树高 24（顶点 y=12），烟花抬到树顶以上，才不会糊在树身中间变成一团光
+            altitude: [13, 21],
         },
         snow: {
             size: 0.4,
             opacity: 0.8,
         },
+    },
+
+    /* ---------- 编辑页（editor.html） ---------- */
+    editor: {
+        previewQuality: 'medium',  // 预览强制画质档位：medium 足够看效果，又不至于让风扇狂转
+        photoMaxEdge: 1000,        // 上传照片压到长边 1000px，成品包不会几 MB 起步
+        photoQuality: 0.82,        // JPEG 质量
+        exportName: '圣诞许愿树',   // 导出文件名的前缀
     },
 };
 
