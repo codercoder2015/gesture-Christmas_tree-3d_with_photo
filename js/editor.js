@@ -505,6 +505,21 @@ function readmeText(data) {
 模板：${data.template}    配色：${data.theme}
 照片：${data.photos.length} 张    音乐：${data.music.preset}
 
+先装运行环境（二选一，装一个就够）
+----------------------------------------
+这一步只需要做一次，装过就跳过。
+
+· Node.js（推荐）
+  官网中文下载页：https://nodejs.org/zh-cn
+  选「LTS 长期支持版」，Windows / macOS 都是下载安装包一路下一步。
+  验证：新开一个终端窗口执行  node -v  能看到版本号（如 v22.14.0）就成功。
+
+· Python（备选）
+  官网下载页：https://www.python.org/downloads/
+  Windows 安装第一屏务必勾选「Add python.exe to PATH」，
+  否则命令行会提示找不到 python 命令。
+  验证：执行  python --version  （macOS / Linux 可能是 python3 --version）
+
 怎么打开
 ----------------------------------------
 1. 把整个文件夹解压到任意位置

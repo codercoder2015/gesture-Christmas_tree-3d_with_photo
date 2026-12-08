@@ -16,18 +16,18 @@
 
 ## 1. 十套模板（都已实现，主场景左侧可实时切换）
 
-| # | 模板 | 配色 | 特效组合 | 倒计时 |
-| --- | --- | --- | --- | --- |
-| 01 | 经典鎏金 | 香槟金 | 飘雪 | 左 |
-| 02 | 冰蓝星夜 | 冰蓝 | 星球 + 飘雪 | 右 |
-| 03 | 粉色告白 | 粉色 | 爱心 + 飘雪（无倒计时，文案最突出） | — |
-| 04 | 梦幻紫罗兰 | 梦幻紫 | 爱心 + 星球 + 飘雪 | 左 |
-| 05 | 烟花庆典 | 香槟金 | 烟花 + 飘雪（自动惊喜弹窗） | 左上 |
-| 06 | 毛孩子专场 | 香槟金 | 爱心 + 飘雪（宠物照片位） | 左下 |
-| 07 | 极简初雪 | 冰蓝 | 只留飘雪，留白最多 | — |
-| 08 | 星河许愿 | 梦幻紫 | 星球 + 烟花 | 右 |
-| 09 | 甜心圣诞 | 粉色 | 爱心 + 烟花（频繁惊喜弹窗） | 左 |
-| 10 | 鎏金午夜 | 香槟金 | 星球 + 烟花 | 左下 |
+| #  | 模板    | 配色  | 特效组合                | 倒计时 |
+| -- | ----- | --- | ------------------- | --- |
+| 01 | 经典鎏金  | 香槟金 | 飘雪                  | 左   |
+| 02 | 冰蓝星夜  | 冰蓝  | 星球 + 飘雪             | 右   |
+| 03 | 粉色告白  | 粉色  | 爱心 + 飘雪（无倒计时，文案最突出） | —   |
+| 04 | 梦幻紫罗兰 | 梦幻紫 | 爱心 + 星球 + 飘雪        | 左   |
+| 05 | 烟花庆典  | 香槟金 | 烟花 + 飘雪（自动惊喜弹窗）     | 左上  |
+| 06 | 毛孩子专场 | 香槟金 | 爱心 + 飘雪（宠物照片位）      | 左下  |
+| 07 | 极简初雪  | 冰蓝  | 只留飘雪，留白最多           | —   |
+| 08 | 星河许愿  | 梦幻紫 | 星球 + 烟花             | 右   |
+| 09 | 甜心圣诞  | 粉色  | 爱心 + 烟花（频繁惊喜弹窗）     | 左   |
+| 10 | 鎏金午夜  | 香槟金 | 星球 + 烟花             | 左下  |
 
 切换模板不会重建模型：配色、特效开关、照片排布、文案、倒计时位置都是就地改参数，切换是即时的。
 
@@ -49,14 +49,14 @@
 
 ## 4. 特效
 
-| 特效 | 说明 | 开关位置 |
-| --- | --- | --- |
-| 浪漫飘雪 | 雪量/大小/速度整体可调，模板里 0.5~1.0 | `CONFIG.effects.snow` + 模板 `effects.snow` |
-| 爱心 | 70 颗爱心从树下升起、摇摆 | `CONFIG.effects.hearts` |
-| 星球 | 4 颗行星绕树公转（含带光环的） | `CONFIG.effects.planets` |
-| 烟花 | 树上空持续绽放，带爆点闪光 | `CONFIG.effects.fireworks` |
-| 圣诞倒计时 | 自动倒数到下一个 12 月 25 日 0 点 | `CONFIG.countdown` |
-| 惊喜照片弹窗 | 随机抽一张照片放大弹出 | `CONFIG.surprise` |
+| 特效     | 说明                       | 开关位置                                      |
+| ------ | ------------------------ | ----------------------------------------- |
+| 浪漫飘雪   | 雪量/大小/速度整体可调，模板里 0.5~1.0 | `CONFIG.effects.snow` + 模板 `effects.snow` |
+| 爱心     | 70 颗爱心从树下升起、摇摆           | `CONFIG.effects.hearts`                   |
+| 星球     | 4 颗行星绕树公转（含带光环的）         | `CONFIG.effects.planets`                  |
+| 烟花     | 树上空持续绽放，带爆点闪光            | `CONFIG.effects.fireworks`                |
+| 圣诞倒计时  | 自动倒数到下一个 12 月 25 日 0 点   | `CONFIG.countdown`                        |
+| 惊喜照片弹窗 | 随机抽一张照片放大弹出              | `CONFIG.surprise`                         |
 
 烟花和爱心都是「只创建一次，切模板只改 visible」，反复切换不会积累显存。
 
@@ -64,12 +64,12 @@
 
 点右上角「音乐」即可开启。**没有用任何 mp3**，而是用 Web Audio 现场合成铃声音阶 + 长音铺底 —— 成品要能商用，塞现成歌曲会有版权风险，现场合成没有这个问题，也不需要额外的音频文件。
 
-| key | 曲目 | 说明 |
-| --- | --- | --- |
-| `bell` | 轻柔铃音 | 五声音阶随机拨弦，最百搭 |
-| `jingle` | 铃儿响叮当 | 公版旋律（1857） |
-| `joy` | 欢乐颂 | 公版旋律（贝多芬） |
-| `night` | 平安夜 | 公版旋律（1818），最慢 |
+| key      | 曲目    | 说明            |
+| -------- | ----- | ------------- |
+| `bell`   | 轻柔铃音  | 五声音阶随机拨弦，最百搭  |
+| `jingle` | 铃儿响叮当 | 公版旋律（1857）    |
+| `joy`    | 欢乐颂   | 公版旋律（贝多芬）     |
+| `night`  | 平安夜   | 公版旋律（1818），最慢 |
 
 曲目、速度、音高、音量都在 `CONFIG.music`：`preset` 选默认曲目，`presets` 里加一首 = 复制一段改 `tempo` 和 `melody`（数字是相对 root 的半音数，`null` 是休止）。
 
@@ -78,6 +78,17 @@
 ## 6. 启动
 
 **必须用 http 打开，不能双击 `index.html`。** 页面用 ES Module + importmap，`file://` 下浏览器会以跨域为由拦掉所有 js 模块，双击只会黑屏。
+
+### 先装运行环境（二选一，装一个就够，只需做一次）
+
+| 环境 | 官方下载地址 | 说明 |
+| --- | --- | --- |
+| **Node.js**（推荐） | <https://nodejs.org/zh-cn> | 选 LTS 长期支持版，装完新开终端执行 `node -v` 能看到版本号即可 |
+| **Python**（备选） | <https://www.python.org/downloads/> | Windows 安装第一屏要勾选 **Add python.exe to PATH**，否则命令行找不到 `python` |
+
+macOS 也可以用 Homebrew 一条命令：`brew install node`（或 `brew install python`）。
+
+### 启动
 
 ```bash
 cd D:\prj\frontend\gesture-Christmas_tree-3d_with_photo
@@ -94,12 +105,13 @@ python -m http.server 8000
 然后打开 <http://localhost:8000>。
 
 注意事项：
+
 1. 首次打开需要联网（Three.js / MediaPipe 从 CDN 取）。
 2. 摄像头需要安全上下文：`localhost` / `127.0.0.1` 可以直接授权；用局域网 IP 访问时 Chrome 会拒绝摄像头，需要 HTTPS。
 
 ### 怎么停止服务
 
-**正常做法：在跑 `node server.mjs` 的那个终端窗口按 `Ctrl + C`。**
+**正常做法：在跑 `node server.mjs` 的那个终端窗口按 `Ctrl + C`。**  
 看到「服务已停止，端口 8000 已释放」就是干净退出了。
 
 如果找不到那个窗口（比如终端已经关了，但服务还在后台跑），下一次启动就会报：
@@ -110,26 +122,26 @@ Error: listen EADDRINUSE: address already in use :::8000
 
 意思是 8000 端口被一个还活着的进程占着。**任选一种处理：**
 
-| 办法 | 命令 | 说明 |
-| --- | --- | --- |
-| 换端口（最省事） | `node server.mjs 8001` | 打开 http://localhost:8001，旧的不动它 |
-| PowerShell 定位并结束 | `Get-NetTCPConnection -LocalPort 8000 -State Listen \| Select -Expand OwningProcess`<br>`Stop-Process -Id <上面的数字> -Force` | 第一行输出 PID，第二行替换后执行 |
-| CMD / Git Bash | `netstat -ano \| findstr :8000`<br>`taskkill /PID <最后一列的数字> /F` | `netstat` 输出最后一列就是 PID |
+| 办法               | 命令                                                                                                                          | 说明                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| 换端口（最省事）         | `node server.mjs 8001`                                                                                                      | 打开 <http://localhost:8001，旧的不动它> |
+| PowerShell 定位并结束 | `Get-NetTCPConnection -LocalPort 8000 -State Listen \| Select -Expand OwningProcess`<br />`Stop-Process -Id <上面的数字> -Force` | 第一行输出 PID，第二行替换后执行               |
+| CMD / Git Bash   | `netstat -ano \| findstr :8000`<br />`taskkill /PID <最后一列的数字> /F`                                                           | `netstat` 输出最后一列就是 PID           |
 
 > 注意：直接关掉终端窗口**不一定**会杀掉 node 进程（Windows 下尤其常见），它会继续占着端口。所以养成用 `Ctrl + C` 停止的习惯。
 
 ### URL 参数
 
-| 参数 | 作用 |
-| --- | --- |
-| `?tpl=5` 或 `?tpl=fireworks-gala` | 直接打开某套模板（序号 1-10 或 id） |
-| `?theme=pink` | 临时覆盖配色（`gold` / `ice` / `pink` / `purple`） |
-| `?clean=1` | 纯净出图模式：隐藏模板栏和按钮，只留标题、文案、倒计时（模板缩略图就是这么拍的） |
-| `?gift=1` | 成品模式：只留「惊喜 / 音乐 / 保存图片」，模板栏、上传、摄像头预览全部收起（导出的成品包默认就是这个模式） |
-| `?edit=1` | 编辑页预览专用：跳过示例照片与手势模型，等编辑页推数据进来 |
-| `?nogesture=1` | 不启动摄像头手势（想省电或没有摄像头时用） |
-| `?demo=1` | 演示模式：自动循环「树 → 星云 → 照片」 |
-| `?quality=high/medium/low` | 强制画质档位 |
+| 参数                               | 作用                                                       |
+| -------------------------------- | -------------------------------------------------------- |
+| `?tpl=5` 或 `?tpl=fireworks-gala` | 直接打开某套模板（序号 1-10 或 id）                                   |
+| `?theme=pink`                    | 临时覆盖配色（`gold` / `ice` / `pink` / `purple`）               |
+| `?clean=1`                       | 纯净出图模式：隐藏模板栏和按钮，只留标题、文案、倒计时（模板缩略图就是这么拍的）                 |
+| `?gift=1`                        | 成品模式：只留「惊喜 / 音乐 / 保存图片」，模板栏、上传、摄像头预览全部收起（导出的成品包默认就是这个模式） |
+| `?edit=1`                        | 编辑页预览专用：跳过示例照片与手势模型，等编辑页推数据进来                            |
+| `?nogesture=1`                   | 不启动摄像头手势（想省电或没有摄像头时用）                                    |
+| `?demo=1`                        | 演示模式：自动循环「树 → 星云 → 照片」                                   |
+| `?quality=high/medium/low`       | 强制画质档位                                                   |
 
 ## 7. 改参数：只用这一个文件
 
@@ -143,20 +155,20 @@ TEMPLATES   10 套模板：主题 + 特效组合 + 排版 + 文案 + 倒计时�
 
 ### 常用对照
 
-| 想改什么 | 位置 |
-| --- | --- |
-| 加一套新配色 | `THEMES` 里复制一份改颜色（`label` / `swatch` / `three` / `css`） |
-| 加一套新模板 | `TEMPLATES` 里复制一份改 id、`no`、`theme`、`effects`、`layout`、`copy` |
-| 颜色（背景/金/绿/红） | `THEMES.gold.three.*`（或对应主题） |
-| 粒子数量 | `CONFIG.quality.high/medium/low` |
-| 树的高矮胖瘦 | `CONFIG.particles.treeHeight` / `treeRadius` |
-| 镜头距离 / 偏移 | `CONFIG.camera.z` / `y` / `composeOffset` |
-| 照片上限、圈数、缩放 | `CONFIG.photos.*` |
-| 爱心 / 星球 / 烟花参数 | `CONFIG.effects.*` |
-| 倒计时日期 | `CONFIG.countdown.month` / `day` |
-| 惊喜弹窗间隔 | `CONFIG.surprise.intervalSec` |
-| 音乐的速度 / 音高 / 音量 / 曲目 | `CONFIG.music.*`（曲目表在 `presets`） |
-| 编辑页的预览画质、照片压缩尺寸 | `CONFIG.editor.*` |
+| 想改什么                 | 位置                                                           |
+| -------------------- | ------------------------------------------------------------ |
+| 加一套新配色               | `THEMES` 里复制一份改颜色（`label` / `swatch` / `three` / `css`）      |
+| 加一套新模板               | `TEMPLATES` 里复制一份改 id、`no`、`theme`、`effects`、`layout`、`copy` |
+| 颜色（背景/金/绿/红）         | `THEMES.gold.three.*`（或对应主题）                                 |
+| 粒子数量                 | `CONFIG.quality.high/medium/low`                             |
+| 树的高矮胖瘦               | `CONFIG.particles.treeHeight` / `treeRadius`                 |
+| 镜头距离 / 偏移            | `CONFIG.camera.z` / `y` / `composeOffset`                    |
+| 照片上限、圈数、缩放           | `CONFIG.photos.*`                                            |
+| 爱心 / 星球 / 烟花参数       | `CONFIG.effects.*`                                           |
+| 倒计时日期                | `CONFIG.countdown.month` / `day`                             |
+| 惊喜弹窗间隔               | `CONFIG.surprise.intervalSec`                                |
+| 音乐的速度 / 音高 / 音量 / 曲目 | `CONFIG.music.*`（曲目表在 `presets`）                             |
+| 编辑页的预览画质、照片压缩尺寸      | `CONFIG.editor.*`                                            |
 
 灯光与 Bloom 强度不在 config 里：`js/scene.js` 的 `setupLights()`、`setupPostProcessing()`。模板的辉光强度由 `TEMPLATES[].layout.bloom` 覆盖。
 
@@ -209,13 +221,13 @@ images/               预置照片（配 manifest.json）
 
 ## 9. 常用快捷键
 
-| 按键 | 作用 |
-| --- | --- |
-| 拖拽 / 滚轮 | 旋转、缩放（自动暂停自转） |
-| `T` / `S` | 聚成树 / 散成星云 |
-| `H` | 隐藏全部界面，适合截图录屏 |
-| `D` | 显示手势原始数值（调阈值用） |
-| `Esc` | 关闭引导或惊喜弹窗 |
+| 按键        | 作用             |
+| --------- | -------------- |
+| 拖拽 / 滚轮   | 旋转、缩放（自动暂停自转）  |
+| `T` / `S` | 聚成树 / 散成星云     |
+| `H`       | 隐藏全部界面，适合截图录屏  |
+| `D`       | 显示手势原始数值（调阈值用） |
+| `Esc`     | 关闭引导或惊喜弹窗      |
 
 ## 10. 导出成品图
 
@@ -264,12 +276,12 @@ LICENSE               MIT 协议（保留原作者版权声明）
 
 不想被编辑页「管着」的话，这几处是唯一的耦合点：
 
-| 文件 | 作用 |
-| --- | --- |
-| `js/custom-data.js` | 成品数据入口。原项目里导出 `null`；导出的成品包里是真实数据。`js/main.js` 会优先用它覆盖 URL 参数 |
-| `js/bridge.js` | 编辑页 ↔ 预览窗口的 `postMessage` 协议（`wish:state` / `wish:photos` / `wish:export`） |
-| `js/photos.js` 的 `replacePhotos()` | 编辑页把照片整组发过来时在这里重建（9 张上限，重建成本可忽略） |
-| `js/zip.js` | 零依赖 ZIP 打包（存储模式，不压缩，照片本来就是 JPEG） |
+| 文件                                 | 作用                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `js/custom-data.js`                | 成品数据入口。原项目里导出 `null`；导出的成品包里是真实数据。`js/main.js` 会优先用它覆盖 URL 参数              |
+| `js/bridge.js`                     | 编辑页 ↔ 预览窗口的 `postMessage` 协议（`wish:state` / `wish:photos` / `wish:export`） |
+| `js/photos.js` 的 `replacePhotos()` | 编辑页把照片整组发过来时在这里重建（9 张上限，重建成本可忽略）                                           |
+| `js/zip.js`                        | 零依赖 ZIP 打包（存储模式，不压缩，照片本来就是 JPEG）                                           |
 
 也就是说：**不用编辑页也能用**（删掉 `editor.html` / `js/editor.js` / `css/editor.css` 三个文件，主场景照样跑）。
 
