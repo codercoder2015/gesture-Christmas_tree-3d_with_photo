@@ -97,6 +97,27 @@ python -m http.server 8000
 1. 首次打开需要联网（Three.js / MediaPipe 从 CDN 取）。
 2. 摄像头需要安全上下文：`localhost` / `127.0.0.1` 可以直接授权；用局域网 IP 访问时 Chrome 会拒绝摄像头，需要 HTTPS。
 
+### 怎么停止服务
+
+**正常做法：在跑 `node server.mjs` 的那个终端窗口按 `Ctrl + C`。**
+看到「服务已停止，端口 8000 已释放」就是干净退出了。
+
+如果找不到那个窗口（比如终端已经关了，但服务还在后台跑），下一次启动就会报：
+
+```
+Error: listen EADDRINUSE: address already in use :::8000
+```
+
+意思是 8000 端口被一个还活着的进程占着。**任选一种处理：**
+
+| 办法 | 命令 | 说明 |
+| --- | --- | --- |
+| 换端口（最省事） | `node server.mjs 8001` | 打开 http://localhost:8001，旧的不动它 |
+| PowerShell 定位并结束 | `Get-NetTCPConnection -LocalPort 8000 -State Listen \| Select -Expand OwningProcess`<br>`Stop-Process -Id <上面的数字> -Force` | 第一行输出 PID，第二行替换后执行 |
+| CMD / Git Bash | `netstat -ano \| findstr :8000`<br>`taskkill /PID <最后一列的数字> /F` | `netstat` 输出最后一列就是 PID |
+
+> 注意：直接关掉终端窗口**不一定**会杀掉 node 进程（Windows 下尤其常见），它会继续占着端口。所以养成用 `Ctrl + C` 停止的习惯。
+
 ### URL 参数
 
 | 参数 | 作用 |

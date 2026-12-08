@@ -61,6 +61,45 @@ const server = http.createServer((req, res) => {
     });
 });
 
-server.listen(PORT, () => {
-    console.log(`圣诞许愿树已启动： http://localhost:${PORT}`);
+server.on('error', (err) => {
+    // 端口被占：多半是上一次的服务还在后台跑，给个人话版本的解决办法
+    if (err.code === 'EADDRINUSE') {
+        console.error('');
+        console.error(`✗ 端口 ${PORT} 已被占用，服务没有启动。`);
+        console.error('');
+        console.error('  可能是上一次启动的服务还挂在后台。三个办法，选一个：');
+        console.error('');
+        console.error(`  1. 换端口启动：  node server.mjs ${PORT + 1}`);
+        console.error('     （地址变成 http://localhost:' + (PORT + 1) + '）');
+        console.error('');
+        console.error('  2. 回到原来那个终端窗口，按 Ctrl+C 停掉旧服务');
+        console.error('');
+        console.error('  3. 直接结束占用端口的进程（PowerShell）：');
+        console.error(`       Get-NetTCPConnection -LocalPort ${PORT} -State Listen | Select -Expand OwningProcess`);
+        console.error('       Stop-Process -Id <上一步输出的数字> -Force');
+        console.error('');
+        console.error('     或者用 Git Bash / CMD：');
+        console.error(`       netstat -ano | findstr :${PORT}`);
+        console.error('       taskkill /PID <上面最后一列的数字> /F');
+        console.error('');
+        process.exit(1);
+    }
+    throw err;
 });
+
+server.listen(PORT, () => {
+    console.log('');
+    console.log(`  圣诞许愿树已启动 →  http://localhost:${PORT}`);
+    console.log('  停止服务：在这个窗口按 Ctrl+C');
+    console.log('');
+});
+
+// Ctrl+C / 关闭窗口时干净地释放端口，避免变成"僵尸服务"占着端口
+for (const sig of ['SIGINT', 'SIGTERM']) {
+    process.on(sig, () => {
+        console.log(`\n  服务已停止，端口 ${PORT} 已释放。\n`);
+        server.close(() => process.exit(0));
+        // 有 keep-alive 长连接时不陪它耗着，500ms 后强制退出
+        setTimeout(() => process.exit(0), 500).unref();
+    });
+}

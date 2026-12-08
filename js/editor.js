@@ -515,6 +515,17 @@ function readmeText(data) {
 
 3. 浏览器访问 http://localhost:8000
 
+怎么停止服务
+----------------------------------------
+· 在跑命令的那个窗口按 Ctrl + C，看到「服务已停止，端口已释放」就好了
+· 如果直接关掉了窗口，进程可能还在后台占着 8000 端口，
+  下次启动会报 EADDRINUSE（端口已被占用）。两个办法：
+    换端口：node server.mjs 8001
+    或结束占用进程（PowerShell）：
+      Get-NetTCPConnection -LocalPort 8000 -State Listen | Select -Expand OwningProcess
+      Stop-Process -Id <上一步输出的数字> -Force
+  也可以直接重启电脑，最省事。
+
 为什么不能双击 index.html
 ----------------------------------------
 页面用了 ES 模块和摄像头手势识别，file:// 协议下浏览器会直接拦掉，
