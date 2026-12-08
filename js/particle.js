@@ -112,8 +112,9 @@ export class Particle {
             this.mesh.rotation.z += this.spinSpeed.z * dt;
         } else if (mode === 'TREE') {
             if (this.type === 'PHOTO') {
-                this.mesh.lookAt(0, this.mesh.position.y, 0);
-                this.mesh.rotateY(Math.PI);
+                // 照片始终微微朝向镜头：树是自转的，若只朝外，转到侧面就只剩一条边，
+                // 用户会觉得「我的照片怎么没了」。朝向镜头后，任意角度都能看清。
+                this.mesh.lookAt(camera.position);
             } else {
                 const k = damp(1.0, dt);
                 this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, k);

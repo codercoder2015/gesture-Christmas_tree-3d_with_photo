@@ -1,0 +1,197 @@
+/* 模板库页面：静态卡片网格，不依赖任何 JS 框架 */
+:root {
+    --bg: #050d1a;
+    --panel: rgba(255, 255, 255, 0.04);
+    --line: rgba(212, 175, 55, 0.24);
+    --gold: #d4af37;
+    --text: #fceea7;
+    --muted: rgba(255, 255, 255, 0.56);
+    --font-serif: "Songti SC", "STSong", "SimSun", "Times New Roman", serif;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.10), transparent 55%),
+        var(--bg);
+    color: #fff;
+    font-family: var(--font-sans);
+    padding-bottom: 40px;
+}
+
+/* ---------- 头部 ---------- */
+.g-head {
+    padding: 64px 32px 40px;
+    border-bottom: 1px solid var(--line);
+}
+
+.g-head-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.g-kicker {
+    margin: 0 0 12px;
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 5px;
+}
+
+.g-head h1 {
+    margin: 0 0 14px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(28px, 4vw, 44px);
+    letter-spacing: 0.14em;
+    color: var(--text);
+}
+
+.g-sub {
+    margin: 0;
+    max-width: 640px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.g-home {
+    color: var(--gold);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    padding: 12px 20px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    transition: all 0.3s;
+}
+
+.g-home:hover {
+    background: var(--gold);
+    color: #0a0a0a;
+}
+
+/* ---------- 网格 ---------- */
+.g-grid {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 40px 32px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 22px;
+}
+
+.g-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--panel);
+    overflow: hidden;
+    transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.g-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--line);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.g-shot {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #050d1a;
+}
+
+.g-shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.6s ease;
+}
+
+.g-card:hover .g-shot img { transform: scale(1.04); }
+
+.g-body { padding: 16px 18px 20px; }
+
+.g-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--text);
+    font-family: var(--font-serif);
+    font-size: 19px;
+    letter-spacing: 0.08em;
+}
+
+.g-title span {
+    color: var(--gold);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 1px;
+    opacity: 0.8;
+}
+
+.g-desc {
+    margin: 8px 0 12px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.g-tags {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.42);
+    letter-spacing: 1px;
+}
+
+.g-tags b {
+    font-weight: 400;
+    padding: 2px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 2px;
+}
+
+.dot-gold { background: #ffd966; box-shadow: 0 0 8px #ffd966; }
+.dot-ice { background: #9fe8ff; box-shadow: 0 0 8px #9fe8ff; }
+.dot-pink { background: #ffb3c9; box-shadow: 0 0 8px #ffb3c9; }
+.dot-purple { background: #c9a6ff; box-shadow: 0 0 8px #c9a6ff; }
+
+/* ---------- 页脚 ---------- */
+.g-foot {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 8px 32px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.36);
+    font-size: 11px;
+    line-height: 1.9;
+}
+
+@media (max-width: 640px) {
+    .g-head { padding: 40px 20px 28px; }
+    .g-grid { padding: 24px 20px; grid-template-columns: 1fr; }
+    .g-foot { padding: 8px 20px 0; }
+}

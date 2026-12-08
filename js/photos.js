@@ -1,17 +1,19 @@
 /**
- * 照片：加载、做成金框拍立得、沿树身螺旋排布。
+ * 照片：情侣合照 + 宠物照片，做成金框拍立得，沿树身排布。
+ *
+ * 两种照片的差别：
+ *   情侣合照 —— 沿树身螺旋分布，占满整棵树；
+ *   宠物照片 —— 稍小一点，聚在树的下半段，像挂在树下的小相框。
+ * 合计上限 9 张（CONFIG.photos.maxCount），单独上限 6 / 3。
  */
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { mainGroup } from './scene.js';
 import { Particle, particleSystem } from './particle.js';
 import { createPlaceholderTexture } from './utils.js';
+import { registerThemed } from './theme.js';
 
-/**
- * 黄金角。照片沿螺旋排布时只按高度算角度会退化：
- * 当照片数正好是 loops 的倍数（例如 3 张 / 3 圈），每张相差整圈，
- * 结果所有照片叠在同一条竖线上。叠加黄金角可以保证任意数量都均匀散开。
- */
+/** 黄金角：保证任意张数都不会全叠在一条竖线上。 */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 const photoMeshGroup = new THREE.Group();
@@ -19,13 +21,26 @@ const textureLoader = new THREE.TextureLoader();
 
 // 框体几何/材质共享，每张照片只新建一个平面
 const FRAME_GEO = new THREE.BoxGeometry(1.4, 1.4, 0.05);
-const FRAME_MAT = new THREE.MeshStandardMaterial({
-    color: CONFIG.colors.champagneGold,
-    metalness: 1.0,
-    roughness: 0.1,
-});
+const FRAME_MAT = registerThemed(
+    new THREE.MeshStandardMaterial({
+        color: CONFIG.colors.champagneGold,
+        metalness: 1.0,
+        roughness: 0.1,
+    }),
+    'primary'
+);
+const PET_FRAME_MAT = registerThemed(
+    new THREE.MeshStandardMaterial({
+        color: CONFIG.colors.champagneGold,
+        metalness: 0.9,
+        roughness: 0.25,
+    }),
+    'accent'
+);
 
 let layoutQueued = false;
+/** @type {{url:string, image:HTMLImageElement}[]} 供「惊喜弹窗」随机取图 */
+const loadedImages = [];
 
 export function initPhotos() {
     mainGroup.add(photoMeshGroup);
@@ -35,27 +50,33 @@ export function photoCount() {
     return photoMeshGroup.children.length;
 }
 
-/**
- * 启动时加载照片。
- *
- * 旧版本会盲扫 `./images/(1..200).jpg`，失败再试 `.png` —— 每次打开页面最多
- * 400 个 404，控制台和 Network 面板直接被刷满。现在改成读一个可选的
- * manifest.json：文件不存在就静默回退到示例图。
- */
+export function photoStats() {
+    let couple = 0;
+    let pet = 0;
+    particleSystem.forEach((p) => {
+        if (p.type !== 'PHOTO') return;
+        if (p.kind === 'pet') pet++;
+        else couple++;
+    });
+    return { total: photoCount(), couple, pet };
+}
+
+/* ============================================================
+ * 启动加载
+ * ============================================================ */
 export async function loadInitialPhotos() {
     const local = await readManifest();
 
     if (local.length) {
-        await Promise.all(local.map((name) => loadPhoto(`./images/${name}`)));
+        await Promise.all(local.map((name) => loadPhoto(`./images/${name}`, 'preset')));
     } else {
-        await Promise.all(CONFIG.preload.fallbackImages.map((url) => loadPhoto(url)));
+        await Promise.all(CONFIG.preload.fallbackImages.map((url) => loadPhoto(url, 'preset')));
     }
 
-    // 一张都没加载成功（离线、或者外链图床挂了）就用本地生成的占位图兜底
     if (photoCount() === 0) {
         console.info('[tree] 未加载到任何照片，已挂上占位图。把照片放进 ./images/ 并列进 manifest.json 即可替换。');
         for (let i = 0; i < CONFIG.photos.placeholderCount; i++) {
-            addPhotoToScene(createPlaceholderTexture(i));
+            addPhotoToScene(createPlaceholderTexture(i), 'preset');
         }
     }
 }
@@ -67,19 +88,18 @@ async function readManifest() {
         const list = await res.json();
         return Array.isArray(list) ? list.filter((n) => typeof n === 'string') : [];
     } catch {
-        // 没有 manifest 是完全正常的情况，不值得打扰用户
         return [];
     }
 }
 
-/** 加载一张图；无论成功失败都 resolve，这样调用方可以等「全部尝试完毕」。 */
-function loadPhoto(url) {
+/** 加载一张图；无论成功失败都 resolve。 */
+function loadPhoto(url, kind) {
     return new Promise((resolve) => {
         textureLoader.load(
             url,
             (texture) => {
                 texture.colorSpace = THREE.SRGBColorSpace;
-                addPhotoToScene(texture);
+                addPhotoToScene(texture, kind, url, texture.image);
                 resolve(true);
             },
             undefined,
@@ -91,7 +111,10 @@ function loadPhoto(url) {
     });
 }
 
-export function addPhotoToScene(texture) {
+/* ============================================================
+ * 上树
+ * ============================================================ */
+export function addPhotoToScene(texture, kind = 'couple', label = '', image = null) {
     if (photoCount() >= CONFIG.photos.maxCount) {
         texture.dispose();
         return false;
@@ -106,7 +129,8 @@ export function addPhotoToScene(texture) {
         else width = height * aspect;
     }
 
-    const frame = new THREE.Mesh(FRAME_GEO, FRAME_MAT);
+    const isPet = kind === 'pet';
+    const frame = new THREE.Mesh(FRAME_GEO, isPet ? PET_FRAME_MAT : FRAME_MAT);
     frame.scale.set(width / 1.2, height / 1.2, 1);
 
     const photo = new THREE.Mesh(
@@ -117,19 +141,21 @@ export function addPhotoToScene(texture) {
 
     const group = new THREE.Group();
     group.add(frame, photo);
-    group.scale.setScalar(0.8);
+    group.scale.setScalar(isPet ? CONFIG.photos.petScale : CONFIG.photos.scale);
 
     photoMeshGroup.add(group);
-    particleSystem.push(new Particle(group, 'PHOTO'));
+
+    const p = new Particle(group, 'PHOTO');
+    p.kind = kind;
+    particleSystem.push(p);
+
+    if (image) loadedImages.push({ url: label, image });
 
     queueLayout();
     return true;
 }
 
-/**
- * 沿树的锥面把照片排成螺旋。
- * 每加一张就重排一次是 O(n²)，所以合并到下一个微任务里只跑一次。
- */
+/** 沿树的锥面把照片排成螺旋。合并到微任务里跑，避免一次上传 9 张时重排 9 次。 */
 function queueLayout() {
     if (layoutQueued) return;
     layoutQueued = true;
@@ -143,50 +169,77 @@ export function updatePhotoLayout() {
     const photos = particleSystem.filter((p) => p.type === 'PHOTO');
     if (!photos.length) return;
 
-    const fullH = CONFIG.particles.treeHeight;
-    const h = fullH * 0.9;
-    const stepY = h / photos.length;
+    const couple = photos.filter((p) => p.kind !== 'pet');
+    const pets = photos.filter((p) => p.kind === 'pet');
 
-    photos.forEach((p, i) => {
-        const y = -h / 2 + stepY * i + stepY / 2;
+    const fullH = CONFIG.particles.treeHeight;
+    // 情侣合照走「上半段到中段」，宠物照片聚在树脚下
+    const spanH = fullH * 0.8;
+    const stepY = couple.length ? spanH / couple.length : 0;
+
+    couple.forEach((p, i) => {
+        const y = fullH / 2 - stepY * (i + 0.5);
         const normalizedH = (y + fullH / 2) / fullH;
 
-        // 比树身半径再外扩 3，让照片浮在装饰物外面
-        const r = Math.max(CONFIG.particles.treeRadius * (1.0 - normalizedH), 1.0) + 3.0;
+        const r = Math.max(CONFIG.particles.treeRadius * (1.0 - normalizedH), 1.0) + CONFIG.photos.radiusOffset;
         const angle = normalizedH * Math.PI * 2 * CONFIG.photos.loops + i * GOLDEN_ANGLE;
+
+        p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+    });
+
+    const petSpan = fullH * 0.16;
+    pets.forEach((p, i) => {
+        const y = -fullH / 2 + petSpan * (i + 0.5) + 0.6;
+        const angle = i * GOLDEN_ANGLE * 1.7 + 0.7;
+        const r = CONFIG.particles.treeRadius * 0.92 + CONFIG.photos.radiusOffset + 0.8;
 
         p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
     });
 }
 
+/* ============================================================
+ * 上传
+ * ============================================================ */
+
+/** 页面上传（情侣合照 / 宠物照片）。 */
 export function handleImageUpload(event) {
+    const kind = event.target.dataset.kind === 'pet' ? 'pet' : 'couple';
     const files = Array.from(event.target.files || []).filter((f) => f.type.startsWith('image/'));
 
-    // 必须在任何早退之前清空：否则用户选了一个筛完为空的文件夹（比如里面都是
-    // 浏览器报不出 MIME 的 .heic），再选同一个文件夹时 change 事件根本不会触发，
-    // 按钮看起来就像坏了。
+    // 必须在任何早退之前清空：否则再选同一个文件夹时 change 根本不会触发
     event.target.value = '';
 
-    if (!files.length) return;
+    if (!files.length) return { added: 0, message: '' };
 
-    const room = CONFIG.photos.maxCount - photoCount();
+    const stats = photoStats();
+    const limit = kind === 'pet' ? CONFIG.photos.petLimit : CONFIG.photos.coupleLimit;
+    const kindUsed = kind === 'pet' ? stats.pet : stats.couple;
+    const roomByKind = limit - kindUsed;
+    const roomByTotal = CONFIG.photos.maxCount - stats.total;
+    const room = Math.min(roomByKind, roomByTotal);
+
     if (room <= 0) {
-        console.warn(`[tree] 已达到 ${CONFIG.photos.maxCount} 张上限，忽略本次选择`);
-        return;
-    }
-    if (files.length > room) {
-        console.warn(`[tree] 选中 ${files.length} 张，只加载前 ${room} 张（上限 ${CONFIG.photos.maxCount}）`);
+        return {
+            added: 0,
+            message: roomByTotal <= 0
+                ? `最多 ${CONFIG.photos.maxCount} 张照片，已经满了`
+                : `${kind === 'pet' ? '宠物照片' : '情侣合照'}最多 ${limit} 张`,
+        };
     }
 
+    // 第一次上传自己的照片时，把示例图撤掉 —— 成品里不该混着别人的照片
+    if (stats.couple + stats.pet === 0) clearPresetPhotos();
+
+    let added = 0;
     files.slice(0, room).forEach((file) => {
-        // 用 object URL 而不是 FileReader 的 base64：后者会把整张图以字符串
-        // 形式多留一份在内存里，选文件夹时很容易把内存吃满。
         const url = URL.createObjectURL(file);
         textureLoader.load(
             url,
             (texture) => {
                 texture.colorSpace = THREE.SRGBColorSpace;
-                addPhotoToScene(texture);
+                const img = texture.image;
+                addPhotoToScene(texture, kind, url, img);
+                // 惊喜弹窗直接画 texture.image，不依赖 object URL，所以可以放心释放
                 URL.revokeObjectURL(url);
             },
             undefined,
@@ -195,5 +248,43 @@ export function handleImageUpload(event) {
                 URL.revokeObjectURL(url);
             }
         );
+        added++;
     });
+
+    const dropped = files.length - added;
+    return {
+        added,
+        message: dropped > 0
+            ? `已添加 ${added} 张，超出的 ${dropped} 张未加入（上限 ${limit} 张）`
+            : '',
+    };
 }
+
+function clearPresetPhotos() {
+    const keep = [];
+    particleSystem.forEach((p) => {
+        if (p.type === 'PHOTO' && p.kind === 'preset') {
+            photoMeshGroup.remove(p.mesh);
+            // 只释放这张照片自己的贴图与平面材质；金色边框是共享材质，不能 dispose
+            p.mesh.children?.forEach((child) => {
+                if (child.material === FRAME_MAT || child.material === PET_FRAME_MAT) return;
+                child.material?.map?.dispose();
+                child.material?.dispose();
+            });
+        } else {
+            keep.push(p);
+        }
+    });
+    particleSystem.length = 0;
+    keep.forEach((p) => particleSystem.push(p));
+}
+
+/** 给「惊喜弹窗」随机取一张图（优先用户自己的照片）。 */
+export function randomPhotoImage() {
+    const own = loadedImages.filter((item) => item.url && !item.url.includes('unsplash'));
+    const pool = own.length ? own : loadedImages;
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export { photoMeshGroup };

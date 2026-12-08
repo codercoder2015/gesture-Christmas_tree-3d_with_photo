@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>圣诞许愿树 · 手势控制 3D 粒子树</title>
-    <meta name="description" content="用手势和照片点亮的 3D 粒子许愿树，基于 Three.js 与 MediaPipe，纯前端运行。">
+    <meta name="description" content="用手势和照片点亮的 3D 粒子许愿树：四套配色、十套模板、爱心星球烟花特效，纯前端运行。">
     <meta name="theme-color" content="#050d1a">
 
     <!-- 分享到社交平台时的预览卡片 -->
@@ -12,7 +12,6 @@
     <meta property="og:title" content="圣诞许愿树 · 手势控制 3D 粒子树">
     <meta property="og:description" content="挥挥手就能让这棵粒子许愿树炸裂成星云，还能把你的照片挂上去。Three.js + MediaPipe，纯前端。">
     <meta property="og:image" content="assets/og-image.png">
-    <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
@@ -37,19 +36,27 @@
     <div id="canvas-container"></div>
 
     <div id="ui-layer">
-        <h1>圣诞许愿树</h1>
+        <h1 id="title">圣诞许愿树</h1>
+
+        <div class="copy-block">
+            <div class="names" id="names"></div>
+            <p class="confession" id="confession"></p>
+        </div>
 
         <div class="controls-wrapper">
             <div class="btn-group">
                 <label class="upload-btn">
-                    选择文件夹
-                    <input type="file" id="folder-input" webkitdirectory directory multiple>
+                    情侣合照
+                    <input type="file" id="couple-input" data-kind="couple" multiple accept="image/*">
                 </label>
-
                 <label class="upload-btn">
-                    选择照片
-                    <input type="file" id="file-input" multiple accept="image/*">
+                    宠物照片
+                    <input type="file" id="pet-input" data-kind="pet" multiple accept="image/*">
                 </label>
+            </div>
+            <div class="btn-group">
+                <button class="upload-btn" id="surprise-btn" type="button">惊喜</button>
+                <button class="upload-btn" id="music-btn" type="button">音乐</button>
             </div>
             <div class="btn-group">
                 <button class="upload-btn" id="save-btn" type="button">保存图片</button>
@@ -57,12 +64,45 @@
             </div>
             <p class="hint-text">
                 拖拽旋转 · 滚轮缩放<br>
-                H 隐藏界面 · T 聚成树 · S 散开 · D 调试
+                情侣 6 张 / 宠物 3 张 · 合计 9 张
             </p>
+        </div>
+
+        <div id="countdown" data-pos="left" hidden>
+            <div class="cd-label">距离圣诞</div>
+            <div class="cd-units">
+                <div class="cd-item"><b>--</b><span>天</span></div>
+                <div class="cd-item"><b>--</b><span>时</span></div>
+                <div class="cd-item"><b>--</b><span>分</span></div>
+                <div class="cd-item"><b>--</b><span>秒</span></div>
+            </div>
         </div>
     </div>
 
-    <!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
+    <!-- 模板与配色：左侧竖排，编辑器阶段会被收进编辑页 -->
+    <aside id="template-bar">
+        <div class="tpl-title">模板 <b id="tpl-current">01 经典鎏金</b></div>
+        <div class="tpl-list" id="tpl-list"></div>
+        <div class="tpl-themes">
+            <span>配色</span>
+            <div class="theme-dots" id="theme-dots"></div>
+        </div>
+        <a class="tpl-gallery" href="templates.html">看全部 10 套模板 →</a>
+    </aside>
+
+    <!-- 惊喜照片弹窗 -->
+    <div id="surprise" hidden>
+        <div class="surprise-card">
+            <canvas id="surprise-canvas"></canvas>
+            <p id="surprise-caption">为你准备的惊喜</p>
+            <div class="surprise-actions">
+                <button class="upload-btn" id="surprise-more" type="button">再来一张</button>
+                <button class="upload-btn" id="surprise-close" type="button">收下啦</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 首次进入的引导 -->
     <div id="onboarding" hidden>
         <div class="onboarding-card">
             <h2>用手势点亮许愿树</h2>
@@ -84,7 +124,7 @@
                 </li>
             </ul>
             <p class="onboarding-note">
-                没有摄像头也能玩：拖拽旋转、滚轮缩放，<kbd>T</kbd> / <kbd>S</kbd> 切换形态。
+                左侧可切换 10 套模板与 4 种配色；没有摄像头也能玩：拖拽旋转、滚轮缩放，<kbd>T</kbd> / <kbd>S</kbd> 切换形态。
             </p>
             <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
         </div>

@@ -1,23 +1,51 @@
 /**
- * 入口：按顺序搭好场景，先跑起渲染循环，再去后台加载手势模型。
+ * 入口：装配场景 → 应用模板 → 跑渲染循环 → 后台加载手势模型。
+ *
+ * 可用的 URL 参数：
+ *   ?tpl=ice-starry        直接打开某套模板（id 或序号 1-10）
+ *   ?theme=pink           临时覆盖配色（gold | ice | pink | purple）
+ *   ?clean=1              纯净出图模式：隐藏模板栏与按钮，只留标题/文案/倒计时
+ *   ?demo=1               自动循环形态的演示模式
+ *   ?quality=low          强制画质档位
  */
-import { CONFIG, STATE, applyQuality } from './config.js';
+import { CONFIG, STATE, TEMPLATES, applyQuality } from './config.js';
 import { initScene, composer, controls, mainGroup, clock } from './scene.js';
 import { createTree, createDust, updateStar } from './tree.js';
 import { createSnow, updateSnow } from './snow.js';
 import { initPhotos, loadInitialPhotos } from './photos.js';
-import { updateParticles } from './particle.js';
+import { updateParticles, particleSystem } from './particle.js';
 import { initGestures } from './gestures.js';
 import { initUI, hideLoader, setStatus } from './ui.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
-import { particleSystem } from './particle.js';
+import { initEffects, updateEffects } from './effects.js';
+import { initContent } from './content.js';
+import { initCountdown } from './countdown.js';
+import { initSurprise } from './surprise.js';
+import { applyTheme } from './theme.js';
+import { applyTemplate } from './template.js';
+
+const params = new URLSearchParams(location.search);
+
+function resolveTemplateId(raw) {
+    if (!raw) return TEMPLATES[0].id;
+    if (TEMPLATES.some((t) => t.id === raw)) return raw;
+    const byNo = TEMPLATES.find((t) => String(t.no) === raw);
+    return byNo ? byNo.id : TEMPLATES[0].id;
+}
 
 function boot() {
     const tier = applyQuality();
     console.info(
-        `[tree] 画质档位：${tier}（装饰物 ${CONFIG.particles.count} / 金尘 ${CONFIG.particles.dustCount} / 雪花 ${CONFIG.particles.snowCount}）` +
-        ' · 可用 ?quality=high|medium|low 强制指定'
+        `[tree] 画质档位：${tier}（装饰物 ${CONFIG.particles.count} / 金尘 ${CONFIG.particles.dustCount} / 雪花 ${CONFIG.particles.snowCount}）`
     );
+
+    // 模板 / 配色的初始值要在建场景之前定下来，否则第一帧的颜色是默认主题
+    const tplId = resolveTemplateId(params.get('tpl'));
+    const themeOverride = params.get('theme');
+    const tpl = TEMPLATES.find((t) => t.id === tplId);
+    applyTheme(themeOverride || tpl.theme);
+
+    if (params.get('clean') === '1') document.body.classList.add('clean');
 
     // 要在 initUI 之前确定，否则首次引导会盖在演示画面上
     initDemo(pickRandomPhoto);
@@ -27,10 +55,16 @@ function boot() {
     createDust();
     createSnow();
     initPhotos();
+    initEffects();
+    initContent();
+    initCountdown();
+    initSurprise();
     initUI();
 
-    // 关键：先让画面动起来再做别的。
-    // 旧版本要 await 完 MediaPipe 才调 animate()，模型下载失败就是一片永久黑屏。
+    // 现在所有物体都在了，再把模板完整应用一次（特效开关、照片排版、文案、倒计时）
+    applyTemplate(tplId, { themeOverride: themeOverride || null, silent: true });
+
+    // 关键：先让画面动起来再做别的。模型下载失败也不会黑屏。
     animate();
     hideLoader();
 
@@ -54,18 +88,17 @@ function pickRandomPhoto() {
 function animate() {
     requestAnimationFrame(animate);
 
-    const dt = Math.min(clock.getDelta(), 0.1); // 切回标签页时 dt 会很大，钳一下防止粒子瞬移
+    const dt = Math.min(clock.getDelta(), 0.1);
 
     updateDemo(dt, pickRandomPhoto);
     updateRotation(dt);
 
-    // 必须在 updateParticles 之前刷新：FOCUS 模式要把世界坐标换算回 mainGroup
-    // 的局部坐标，而 matrixWorld 默认要等到 render() 才更新 —— 那样用的就是上一帧
-    // 的朝向，被选中的照片在树旋转时会跟着飘而不是钉在镜头前。
+    // 必须在 updateParticles 之前刷新：FOCUS 模式要把世界坐标换算回局部坐标
     mainGroup.updateMatrixWorld(true);
 
     updateParticles(dt, STATE.mode, STATE.focusTarget);
     updateSnow(dt);
+    updateEffects(dt);
     updateStar();
 
     controls.update();

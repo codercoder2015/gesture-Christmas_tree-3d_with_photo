@@ -12,6 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { CONFIG, STATE } from './config.js';
+import { registerBloom } from './theme.js';
 
 export let scene;
 export let camera;
@@ -20,6 +21,8 @@ export let composer;
 export let controls;
 /** 整棵树（装饰物 + 金尘 + 照片）都挂在这个 group 上，方便整体旋转。 */
 export let mainGroup;
+/** Bloom 通道，主题切换时要改它的 strength。 */
+export let bloomPassRef = null;
 
 export const clock = new THREE.Clock();
 
@@ -31,7 +34,7 @@ export function initScene() {
     scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.015);
 
     camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.set(0, 2, CONFIG.camera.z);
+    camera.position.set(0, CONFIG.camera.y ?? 2, CONFIG.camera.z);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -91,7 +94,8 @@ function setupControls() {
     controls.enablePan = false;
     controls.minDistance = CONFIG.camera.minDistance;
     controls.maxDistance = CONFIG.camera.maxDistance;
-    controls.target.set(0, 2, 0);
+    controls.target.set(0, CONFIG.camera.y ?? 2, 0);
+    applyCompositionOffset();
 
     // 用户拖拽时暂停树的自转，松手后恢复，避免两种旋转叠加导致晕眩。
     controls.addEventListener('start', () => { STATE.userControllingCamera = true; });
@@ -115,9 +119,25 @@ function setupPostProcessing() {
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(bloomPass);
+
+    bloomPassRef = bloomPass;
+    registerBloom(bloomPass);
+}
+
+/**
+ * 左侧有模板栏时，把镜头中心往左挪一点，让树在视觉上偏右 ——
+ * 否则整棵树会被左边的面板挤得偏左。手机上模板栏在底部，就不偏移了。
+ */
+export function applyCompositionOffset() {
+    const clean = document.body.classList.contains('clean');
+    const shift = (!clean && window.innerWidth > 900) ? (CONFIG.camera.composeOffset ?? 0) : 0;
+    camera.position.x = shift;
+    controls.target.x = shift;
+    controls.update();
 }
 
 function onResize() {
+    applyCompositionOffset();
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);

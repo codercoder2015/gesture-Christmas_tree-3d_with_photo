@@ -10,6 +10,7 @@ import { CONFIG } from './config.js';
 import { mainGroup, camera, clock } from './scene.js';
 import { Particle, particleSystem, registerInstancedMesh } from './particle.js';
 import { createCaneTexture } from './utils.js';
+import { registerThemed } from './theme.js';
 
 let star = null;
 
@@ -27,23 +28,24 @@ export function createTree() {
         cane: new THREE.TubeGeometry(caneCurve, 16, 0.08, 8, false),
     };
 
+    // 三种装饰物的材质都注册给主题系统：切配色时只改颜色，不重建几何
     const mat = {
-        gold: new THREE.MeshStandardMaterial({
+        gold: registerThemed(new THREE.MeshStandardMaterial({
             color: CONFIG.colors.champagneGold,
             metalness: 1.0, roughness: 0.1,
             envMapIntensity: 2.0,
-            emissive: 0x443300, emissiveIntensity: 0.3,
-        }),
-        green: new THREE.MeshStandardMaterial({
+            emissive: CONFIG.colors.champagneGold, emissiveIntensity: 0.28,
+        }), 'primary', 'primary'),
+        green: registerThemed(new THREE.MeshStandardMaterial({
             color: CONFIG.colors.deepGreen,
             metalness: 0.2, roughness: 0.8,
-            emissive: 0x002200, emissiveIntensity: 0.2,
-        }),
-        red: new THREE.MeshPhysicalMaterial({
+            emissive: CONFIG.colors.deepGreen, emissiveIntensity: 0.35,
+        }), 'secondary', 'secondary'),
+        red: registerThemed(new THREE.MeshPhysicalMaterial({
             color: CONFIG.colors.accentRed,
             metalness: 0.3, roughness: 0.2, clearcoat: 1.0,
-            emissive: 0x330000,
-        }),
+            emissive: CONFIG.colors.accentRed, emissiveIntensity: 0.3,
+        }), 'accent', 'accent'),
         cane: new THREE.MeshStandardMaterial({ map: createCaneTexture(), roughness: 0.4 }),
     };
 
@@ -141,15 +143,20 @@ function createStar() {
     });
     geometry.center();
 
-    const material = new THREE.MeshStandardMaterial({
+    const material = registerThemed(new THREE.MeshStandardMaterial({
         color: 0xffdd88,
         emissive: 0xffaa00, emissiveIntensity: 1.0,
         metalness: 1.0, roughness: 0,
-    });
+    }), 'star', 'star');
 
     const star = new THREE.Mesh(geometry, material);
     star.position.set(0, CONFIG.particles.treeHeight / 2 + 1.2, 0);
     return star;
+}
+
+/** 模板会改树顶星星的大小。 */
+export function setStarScale(scale = 1) {
+    if (star) star.scale.setScalar(scale);
 }
 
 /** 悬浮的金色尘埃，只在「散开」状态下可见。 */
@@ -158,7 +165,10 @@ export function createDust() {
     if (!count) return;
 
     const geometry = new THREE.TetrahedronGeometry(0.08, 0);
-    const material = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 });
+    const material = registerThemed(
+        new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 }),
+        'dust'
+    );
     const instanced = makeInstancedMesh(geometry, material, count);
 
     for (let i = 0; i < count; i++) {

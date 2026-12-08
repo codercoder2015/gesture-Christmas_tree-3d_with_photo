@@ -1,12 +1,11 @@
 /**
  * 把当前画面导出成一张可以直接发出去的图片。
  *
- * 用户把自己的照片挂上树之后，最自然的下一步就是截图分享 —— 与其让他们
- * 用系统截图拍到一堆按钮，不如直接给一张干净的、带标题的成品图。
+ * 画布之外还要补上标题、两人姓名和告白 —— 这些是 DOM 文字，WebGL 画不出来，
+ * 所以导出时用 2D canvas 重新画一遍，保证成品图和屏幕上看到的一致。
  */
 import { composer, renderer } from './scene.js';
-
-const TITLE = '圣诞许愿树';
+import { contentSnapshot } from './content.js';
 
 /**
  * @returns {Promise<boolean>} 是否成功触发保存
@@ -14,7 +13,7 @@ const TITLE = '圣诞许愿树';
 export async function saveImage() {
     const gl = renderer.domElement;
 
-    // WebGL 默认会在合成后清空绘制缓冲，所以必须在同一个任务里先重绘再取像素
+    // WebGL 默认会在合成后清空绘制缓冲，必须在同一个任务里先重绘再取像素
     composer.render();
 
     const canvas = document.createElement('canvas');
@@ -23,24 +22,19 @@ export async function saveImage() {
     const ctx = canvas.getContext('2d');
 
     ctx.drawImage(gl, 0, 0);
-    drawTitle(ctx, canvas.width, canvas.height);
+    drawOverlay(ctx, canvas.width, canvas.height);
 
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) return false;
 
     const url = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-    const filename = `christmas-tree-${stamp}.png`;
+    const filename = `wish-tree-${stamp}.png`;
 
-    // 不能用 `'download' in link` 做特性检测 —— 这个属性在所有浏览器上都存在，
-    // 包括那些会直接忽略它的 iOS Safari，所以分支永远走不到 else。
-    // 只能认平台：iOS 上直接开新标签，让用户长按保存。
+    // 不能靠 `'download' in link` 判断：iOS Safari 上这个属性存在但会被忽略
     const opened = isIOS() ? window.open(url, '_blank') : clickDownload(url, filename);
 
-    // 给浏览器一点时间读完 blob 再释放
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-
-    // 弹窗被拦截时如实返回 false，不然界面会显示「已保存」但其实什么也没发生
     return Boolean(opened);
 }
 
@@ -53,28 +47,74 @@ function clickDownload(url, filename) {
 }
 
 function isIOS() {
-    // iPadOS 13 起 userAgent 伪装成 Mac，得靠触摸点数量再确认一次
     const ua = navigator.userAgent;
     return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
-function drawTitle(ctx, width, height) {
-    const scale = width / 1600;
+function themeColor(prop, fallback) {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
+    return value || fallback;
+}
 
+function drawOverlay(ctx, width, height) {
+    const scale = width / 1600;
+    const { title, names, confession } = contentSnapshot();
+    const accent = themeColor('--tpl-accent', '#d4af37');
+    const textColor = themeColor('--tpl-text', '#fceea7');
+
+    /* ---- 底部压暗：导出的图没有 DOM 那层渐变，得自己补上，否则文字压不住树 ---- */
+    const scrim = ctx.createLinearGradient(0, height * 0.58, 0, height);
+    scrim.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    scrim.addColorStop(0.55, 'rgba(0, 0, 0, 0.30)');
+    scrim.addColorStop(1, 'rgba(0, 0, 0, 0.66)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, height * 0.58, width, height * 0.42);
+
+    /* ---- 标题 ---- */
     ctx.textAlign = 'center';
-    ctx.shadowColor = 'rgba(252, 238, 167, 0.5)';
+    ctx.shadowColor = themeColor('--tpl-shadow', 'rgba(252, 238, 167, 0.5)');
     ctx.shadowBlur = 40 * scale;
 
-    const size = Math.round(52 * scale);
-    ctx.font = `400 ${size}px "Songti SC", "STSong", "SimSun", "Times New Roman", serif`;
+    const titleSize = Math.round(52 * scale);
+    ctx.font = `400 ${titleSize}px "Songti SC", "STSong", "SimSun", "Times New Roman", serif`;
     ctx.letterSpacing = `${Math.round(6 * scale)}px`;
 
-    const gradient = ctx.createLinearGradient(0, 60 * scale, 0, 60 * scale + size);
-    gradient.addColorStop(0, '#ffffff');
-    gradient.addColorStop(1, '#eebb66');
+    const gradient = ctx.createLinearGradient(0, 60 * scale, 0, 60 * scale + titleSize);
+    gradient.addColorStop(0, themeColor('--tpl-grad-from', '#ffffff'));
+    gradient.addColorStop(1, themeColor('--tpl-grad-to', '#eebb66'));
     ctx.fillStyle = gradient;
-    ctx.fillText(TITLE, width / 2, (60 + 52) * scale);
+    ctx.fillText(title, width / 2, (60 + 52) * scale);
 
     ctx.shadowBlur = 0;
     ctx.letterSpacing = '0px';
+
+    /* ---- 姓名 + 告白 ---- */
+    if (names?.length) {
+        ctx.fillStyle = textColor;
+        ctx.font = `400 ${Math.round(26 * scale)}px "Songti SC", "STSong", "SimSun", serif`;
+        ctx.letterSpacing = `${Math.round(4 * scale)}px`;
+        ctx.fillText(names.join('  &  '), width / 2, height - 96 * scale);
+        ctx.letterSpacing = '0px';
+    }
+
+    if (confession) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.font = `300 ${Math.round(16 * scale)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+        ctx.letterSpacing = `${Math.round(2 * scale)}px`;
+        ctx.fillText(confession, width / 2, height - 54 * scale);
+        ctx.letterSpacing = '0px';
+    }
+
+    /* ---- 细装饰线 ---- */
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = Math.max(1, scale);
+    const lineW = 120 * scale;
+    [height - 118 * scale, height - 34 * scale].forEach((y) => {
+        ctx.beginPath();
+        ctx.moveTo(width / 2 - lineW, y);
+        ctx.lineTo(width / 2 + lineW, y);
+        ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
 }

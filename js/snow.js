@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { scene, clock } from './scene.js';
 import { createSnowflakeTexture } from './utils.js';
+import { registerThemed } from './theme.js';
 
 const AREA = { x: 100, y: 60, z: 60 };
 const RESET_BELOW = -30;
@@ -18,6 +19,8 @@ let snowSystem = null;
  */
 let fallSpeeds = null;
 let swayAmounts = null;
+/** 模板的「雪量」：1 = 满，0.5 = 稀疏。只影响可见数量与速度，不重建数组。 */
+let intensity = 1;
 
 export function createSnow() {
     const count = CONFIG.particles.snowCount;
@@ -37,19 +40,30 @@ export function createSnow() {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
-    const material = new THREE.PointsMaterial({
+    const material = registerThemed(new THREE.PointsMaterial({
         color: 0xffffff,
-        size: 0.4,
+        size: CONFIG.effects.snow.size,
         map: createSnowflakeTexture(),
         transparent: true,
-        opacity: 0.8,
+        opacity: CONFIG.effects.snow.opacity,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
-    });
+    }), 'snow');
 
     snowSystem = new THREE.Points(geometry, material);
     snowSystem.frustumCulled = false;
     scene.add(snowSystem);
+}
+
+/** 0.15 ~ 1.2，越大雪越密越慢（浪漫飘雪）。 */
+export function setSnowIntensity(value = 1) {
+    intensity = Math.max(0.1, Math.min(1.2, value));
+    if (!snowSystem) return;
+
+    const count = CONFIG.particles.snowCount;
+    snowSystem.geometry.setDrawRange(0, Math.floor(count * Math.min(intensity, 1)));
+    snowSystem.material.size = CONFIG.effects.snow.size * (0.85 + 0.5 * intensity);
+    snowSystem.material.opacity = Math.min(1, 0.35 + 0.5 * intensity);
 }
 
 export function updateSnow(dt) {
@@ -60,8 +74,9 @@ export function updateSnow(dt) {
 
     for (let i = 0; i < CONFIG.particles.snowCount; i++) {
         // 乘 dt：原实现每帧固定位移，144Hz 屏幕上雪会下得比 60Hz 快一倍多
-        positions[i * 3 + 1] -= fallSpeeds[i] * dt;
-        positions[i * 3] += Math.sin(t * 2 + i) * swayAmounts[i] * dt;
+        // intensity 越小雪飘得越慢，配合稀疏的雪量更像「浪漫飘雪」
+        positions[i * 3 + 1] -= fallSpeeds[i] * dt * (0.55 + intensity * 0.55);
+        positions[i * 3] += Math.sin(t * 2 + i) * swayAmounts[i] * dt * (0.6 + intensity * 0.6);
 
         if (positions[i * 3 + 1] < RESET_BELOW) {
             positions[i * 3] = THREE.MathUtils.randFloatSpread(AREA.x);
