@@ -61,6 +61,7 @@
             <div class="btn-group group-export">
                 <button class="upload-btn" id="save-btn" type="button">保存图片</button>
                 <button class="upload-btn" id="help-btn" type="button">手势说明</button>
+                <button class="upload-btn" id="share-btn" type="button">二维码</button>
             </div>
             <p class="hint-text">
                 拖拽旋转 · 滚轮缩放<br>
@@ -131,6 +132,25 @@
         </div>
     </div>
 
+    <!-- 分享二维码：同一 wifi 的人扫码打开 -->
+    <div id="share" hidden>
+        <div class="share-card">
+            <h2>同一 wifi 扫码打开</h2>
+            <div class="share-qr-box">
+                <img id="share-qr" alt="扫码打开" hidden>
+                <span id="share-qr-loading">二维码生成中</span>
+            </div>
+            <p class="share-url" id="share-url"></p>
+            <p class="share-note">
+                手机需和这台电脑连同一个 wifi。局域网是 http，浏览器不允许开摄像头，
+                所以扫码后可用手指拖拽看树；手势玩法需要 https。
+            </p>
+            <div class="share-actions">
+                <button class="upload-btn" id="share-copy" type="button">复制链接</button>
+                <button class="upload-btn" id="share-close" type="button">关闭</button>
+            </div>
+        </div>
+    </div>
     <div id="webcam-wrapper">
         <video id="webcam" autoplay playsinline muted></video>
         <div id="debug-info">—</div>

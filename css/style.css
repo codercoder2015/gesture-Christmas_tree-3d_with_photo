@@ -564,6 +564,7 @@ body.clean #countdown[data-pos='bottom-center'] { bottom: 168px; }
 body.gift #template-bar,
 body.gift .group-upload,
 body.gift #help-btn,
+body.gift #share-btn,
 body.gift .hint-text,
 body.gift #webcam-wrapper {
     display: none;
@@ -757,3 +758,88 @@ body.gift #countdown[data-pos='bottom-center'] { bottom: 186px; }
     opacity: 1;
     transform: translate(-50%, 0);
 }
+
+/* ============ 分享二维码 ============ */
+#share {
+    position: absolute;
+    inset: 0;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: rgba(5, 13, 26, 0.72);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#share[hidden] { display: none; }
+#share.is-open { opacity: 1; }
+
+.share-card {
+    max-width: 360px;
+    width: 100%;
+    padding: 28px 24px 22px;
+    box-sizing: border-box;
+    border: 1px solid var(--tpl-accent-soft);
+    border-radius: 6px;
+    background: var(--tpl-panel);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    text-align: center;
+}
+
+.share-card h2 {
+    margin: 0 0 18px;
+    color: var(--tpl-text);
+    font-family: var(--font-serif);
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+}
+
+.share-qr-box {
+    width: 248px;
+    height: 248px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.share-qr-box img { display: block; width: 100%; height: 100%; }
+.share-qr-box img[hidden] { display: none; }
+
+#share-qr-loading {
+    color: #55606e;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.share-url {
+    margin: 0 0 10px;
+    color: var(--tpl-accent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    word-break: break-all;
+    line-height: 1.5;
+}
+
+.share-note {
+    margin: 0 0 18px;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.share-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.share-actions .upload-btn { min-width: 108px; }

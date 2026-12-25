@@ -11,11 +11,35 @@
  */
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv[2]) || Number(process.env.PORT) || 8000;
+
+/**
+ * 本机在局域网里的 IPv4 地址，供同 wifi 的访客访问。
+ * 一台机器常有好几张网卡（VPN / 虚拟机 / WSL），靠网段猜哪张才是真实内网：
+ * 192.168 > 10 > 172.16-31 > 其他 > 169.254（链路本地，基本没用）。
+ */
+function lanAddresses() {
+    const ips = [];
+    for (const nets of Object.values(os.networkInterfaces())) {
+        for (const net of nets || []) {
+            if (net.family !== 'IPv4' || net.internal) continue;
+            ips.push(net.address);
+        }
+    }
+    const score = (ip) => {
+        if (ip.startsWith('192.168.')) return 0;
+        if (ip.startsWith('10.')) return 1;
+        if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return 2;
+        if (ip.startsWith('169.254.')) return 4;
+        return 3;
+    };
+    return ips.sort((a, b) => score(a) - score(b));
+}
 
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -35,6 +59,16 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
     const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    // 给前端查本机局域网 IP，用于生成分享二维码
+    if (urlPath === '/__lan') {
+        res.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+        });
+        res.end(JSON.stringify({ port: PORT, addresses: lanAddresses() }));
+        return;
+    }
+
     let filePath = path.join(ROOT, urlPath);
 
     // 防目录穿越：拼出来的路径必须仍在项目目录内
@@ -90,6 +124,13 @@ server.on('error', (err) => {
 server.listen(PORT, () => {
     console.log('');
     console.log(`  圣诞许愿树已启动 →  http://localhost:${PORT}`);
+    const lan = lanAddresses();
+    if (lan.length) {
+        console.log(`  同一 wifi 扫码/访问   http://${lan[0]}:${PORT}`);
+        for (const ip of lan.slice(1)) {
+            console.log(`  其他网卡   http://${ip}:${PORT}`);
+        }
+    }
     console.log('  停止服务：在这个窗口按 Ctrl+C');
     console.log('');
 });

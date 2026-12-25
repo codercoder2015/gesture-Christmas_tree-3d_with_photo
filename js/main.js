@@ -21,6 +21,7 @@ import { initPhotos, loadInitialPhotos, replacePhotos } from './photos.js';
 import { updateParticles, particleSystem } from './particle.js';
 import { initGestures } from './gestures.js';
 import { initUI, hideLoader, setStatus } from './ui.js';
+import { initShare } from './share.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
 import { initEffects, updateEffects } from './effects.js';
 import { initContent, renderContent } from './content.js';
@@ -76,6 +77,7 @@ function boot() {
     initCountdown();
     initSurprise();
     initUI();
+    initShare();
 
     // 现在所有物体都在了，再把模板完整应用一次（特效开关、照片排版、文案、倒计时）
     applyTemplate(tplId, { themeOverride: themeOverride || null, silent: true });
